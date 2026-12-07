@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>health-econ-llm-sim · LLM 多智能体卫生经济学仿真</title>
+<style>
+:root{
+  --ink:#20242e; --muted:#646c7c; --accent:#b3541e; --accent2:#1f5f8b;
+  --bg:#f7f5f0; --card:#ffffff; --line:#e7e2d7; --green:#2e7d32; --amber:#b26a00;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
+     background:var(--bg);color:var(--ink);line-height:1.85}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#efece4;padding:1px 5px;border-radius:4px}
+a{color:var(--accent2)}
+.wrap{max-width:1020px;margin:0 auto;padding:0 22px}
+
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(135deg,#20242e 0%,#2e3a52 100%);color:#f5f2ea;padding:64px 0 52px}
+.hero .kicker{letter-spacing:.35em;font-size:.75rem;color:#c9a06a;text-transform:uppercase}
+.hero h1{font-size:2.15rem;margin:14px 0 12px;font-weight:700}
+.hero h1 code{background:none;color:#f0c987;font-size:1.9rem;padding:0}
+.hero p.lead{max-width:760px;color:#cfd3dd;font-size:1.05rem}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+       padding:6px 14px;border-radius:999px;font-size:.85rem}
+.badge b{color:#f0c987}
+.hero .links{margin-top:22px;font-size:.92rem}
+.hero .links a{color:#f0c987;text-decoration:none;border-bottom:1px dotted #f0c987;margin-right:16px}
+
+/* ---------- section ---------- */
+section{padding:46px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:8px}
+.sec-head .num{font-size:.8rem;letter-spacing:.3em;color:var(--accent)}
+.sec-head h2{font-size:1.5rem}
+.sec-head .en{color:var(--muted);font-size:.85rem;letter-spacing:.1em}
+p.intro{color:var(--muted);max-width:820px;margin:12px 0 24px}
+
+/* ---------- overview table ---------- */
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:.88rem;margin:18px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f0ece1;font-weight:600}
+td.ok{color:var(--green);font-weight:700;text-align:center;white-space:nowrap}
+
+/* ---------- module card ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+      padding:26px 28px;margin:22px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card h3{font-size:1.18rem;margin-bottom:4px}
+.card .tag{display:inline-block;font-size:.72rem;letter-spacing:.15em;color:var(--accent);
+           border:1px solid var(--accent);border-radius:4px;padding:1px 8px;margin-bottom:10px}
+.verdict{display:inline-block;background:#e8f3e9;color:var(--green);border-radius:4px;
+         padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:8px}
+.verdict.warn{background:#fbf3e0;color:var(--amber)}
+.duo{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:start;margin-top:14px}
+@media(max-width:760px){.duo{grid-template-columns:1fr}}
+.duo .txt p{font-size:.95rem;margin:8px 0}
+.duo .txt ul{padding-left:20px;font-size:.93rem}
+.duo .txt li{margin:6px 0}
+figure{margin:0}
+figure img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;padding:5px}
+figcaption{font-size:.8rem;color:var(--muted);text-align:center;margin-top:5px}
+.figpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.figpair{grid-template-columns:1fr}}
+.kpi{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.kpi .k{background:#f4f1e9;border:1px solid var(--line);border-radius:8px;padding:10px 16px;text-align:center;min-width:120px}
+.kpi .k b{display:block;font-size:1.3rem;color:var(--accent)}
+.kpi .k span{font-size:.78rem;color:var(--muted)}
+
+/* ---------- whatif ---------- */
+.whatif{border-left:4px solid var(--accent2)}
+.whatif .tag{color:var(--accent2);border-color:var(--accent2)}
+.q{background:#eef4f9;border-radius:6px;padding:10px 14px;font-size:.95rem;margin:10px 0}
+.q b{color:var(--accent2)}
+
+footer{margin-top:60px;padding:26px 0 46px;border-top:1px solid var(--line);
+       color:var(--muted);font-size:.85rem;text-align:center}
+.note{background:#f4f1e9;border:1px solid var(--line);border-radius:8px;padding:16px 20px;font-size:.92rem;margin:20px 0}
+</style>
+</head>
+<body>
+
+<div class="hero"><div class="wrap">
+  <div class="kicker">Health Economics × LLM Agents</div>
+  <h1><code>health-econ-llm-sim</code></h1>
+  <p class="lead">让大语言模型扮演患者、医生、医院院长、药企与医保谈判代表：
+  先在 <b>13 项经典理论与历史实证基准</b>上验证"硅基智能体能复现已知"（全部通过），
+  再推演现实中无法做实验的 <b>What-if 反事实政策</b>，并以 OOD 体检划定结论可信域。</p>
+  <div class="badges">
+    <span class="badge">校准实验 <b>13 / 13</b> 通过</span>
+    <span class="badge">仿真模块 <b>5</b> 个</span>
+    <span class="badge">LLM 调用 <b>≈2900</b> 次</span>
+    <span class="badge">后端 <b>kimi-k2.5</b></span>
+    <span class="badge">快速验证档</span>
+  </div>
+  <div class="links">
+    <a href="https://github.com/ShichaoHan/health-econ-llm-sim">GitHub 仓库</a>
+    <a href="README.html">README（开发者文档）</a>
+    <a href="AGENTS.html">智能体设计总表</a>
+    <a href="结果解读.html">结果白话解读</a>
+    <a href="OOD案例.html">OOD 可信域案例</a>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+<!-- ================= 第一部分 ================= -->
+<section>
+  <div class="sec-head"><span class="num">PART 01</span><h2>校准与对齐</h2><span class="en">Replicate &amp; Align with Existing Work</span></div>
+  <p class="intro">设计逻辑：先证明能复现已知，再谈推演未知。每个模块对齐三类基准——课程理论模型的解析解、国际经典实证、中国本土自然实验。13 项校验全部通过：</p>
+
+  <table>
+    <tr><th>模块</th><th>对标的现有工作</th><th>已知基准</th><th>仿真结果</th><th>对齐</th></tr>
+    <tr><td>P01</td><td>Manning et al. (AER 1987) RAND HIE；陈文第2讲P15</td><td>弹性≈−0.2；替代效应&gt;0</td><td>替代效应 +1.7 单位；门诊 −0.20 vs 住院 −0.06</td><td class="ok">✅</td></tr>
+    <tr><td>P01</td><td>Wagstaff &amp; Lindelow (JHE 2008，课程必读1.2)</td><td>医保扩张反而推高 OOP</td><td>名义报销 70%，人均 OOP 仅降 6%</td><td class="ok">✅</td></tr>
+    <tr><td>P02</td><td>Rothschild &amp; Stiglitz (QJE 1976)；第2讲P16-17</td><td>单交性质；混同均衡崩溃</td><td>高风险 WTP 为低风险 5 倍；低风险 100% 被撇脂</td><td class="ok">✅</td></tr>
+    <tr><td>P02</td><td>Cutler &amp; Reber (QJE 1998) 哈佛 PPO；P18-19</td><td>保费 5 年 ×5、投保率暴跌</td><td>保费 ×3.2、池中高风险占比 2.4 倍于人群</td><td class="ok">✅</td></tr>
+    <tr><td>P03</td><td>应晓华第9讲P5/P7 收益矩阵</td><td>收敛至占优策略均衡</td><td>32 次博弈 100% 购置</td><td class="ok">✅</td></tr>
+    <tr><td>P03</td><td>Benstetter &amp; Wambach (JHE 2006)；台湾点数制</td><td>前三年点值贬 15–25%</td><td>总点数 ×2.5，前三年贬 16%</td><td class="ok">✅</td></tr>
+    <tr><td>P03</td><td>Chen et al. (BMC HSR 2023) 申康公开</td><td>高者降、低者涨，均值收敛</td><td>Q4 −23.4%，Q1 +2.8%</td><td class="ok">✅</td></tr>
+    <tr><td>P04</td><td>Acton (JPE 1975)；第10讲P12-13</td><td>时间价格三推论</td><td>全部复现</td><td class="ok">✅</td></tr>
+    <tr><td>P04</td><td>Becker (1968) + Nagin (2013)；P34-35</td><td>确定性威慑 &gt; 严厉性</td><td>20%概率组接受率更低（68% vs 76%）</td><td class="ok">✅</td></tr>
+    <tr><td>P04</td><td>Holmström &amp; Milgrom (1991)</td><td>强激励挤出难测任务</td><td>难测任务努力 2.4 vs 6.2</td><td class="ok">✅</td></tr>
+    <tr><td>P05</td><td>Nash (1950)；SMA 双药国谈（Duan et al. 2023）</td><td>退路单调性；沉没成本无关</td><td>5 项理论检验过 4</td><td class="ok">✅</td></tr>
+    <tr><td>P05</td><td>Frank &amp; Salkever (1997)；FDA (2019)</td><td>原研涨 7–11%；降幅阶梯</td><td>原研 +23%；降幅 55%→68%（ρ=0.80）</td><td class="ok">✅</td></tr>
+  </table>
+
+  <!-- P01 -->
+  <div class="card">
+    <span class="tag">P01 · 道德风险与医保待遇</span><span class="verdict">✅ 3/3 校验通过</span>
+    <h3>需求曲线、RAND 弹性与"医保反而致贫"悖论</h3>
+    <div class="duo">
+      <div class="txt">
+        <p><b>怎么 replicate 的</b>：30 位异质患者在共付率 100%→0% 下选择医疗服务量；另设"等价现金补贴臂"剥离纯价格效应（斯勒茨基分解）。Wagstaff 场景中患者先选就医层级，再由背负创收考核的 LLM 科室主任推荐方案——供方诱导需求由此产生，OOP 由规则引擎按目录内外比例清算。</p>
+        <ul>
+          <li>共付率 100%→0%，人均需求 5.3→9.9 单位（事后道德风险）</li>
+          <li>保险臂 6.5 &gt; 现金臂 4.8：替代效应 +1.7 单位（无谓损失）</li>
+          <li>门诊弧弹性 −0.20 &gt; 住院 −0.06，与 RAND HIE 定量吻合</li>
+          <li>有保险组三级就医率 98%、高技术方案率 3 倍于无保险组，名义报销 70% 但人均 OOP 仅降 6%</li>
+        </ul>
+      </div>
+      <div>
+        <figure><img src="assets/fig11_slutsky.png" alt="斯勒茨基分解" /><figcaption>图 1 · 需求曲线与斯勒茨基分解：替代效应 = 保险臂 − 现金臂</figcaption></figure>
+        <div class="figpair" style="margin-top:12px">
+          <figure><img src="assets/fig12_rand.png" alt="RAND 弹性" /><figcaption>图 2 · 门诊弹性大于住院（RAND HIE）</figcaption></figure>
+          <figure><img src="assets/fig13_wagstaff.png" alt="Wagstaff 悖论" /><figcaption>图 3 · 层级跃迁抵消财务保护（W&amp;L 悖论）</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P02 -->
+  <div class="card">
+    <span class="tag">P02 · 逆向选择与惠民保</span><span class="verdict">✅ 2/2 校验通过</span>
+    <h3>单交性质、撇脂与死亡螺旋轨迹</h3>
+    <div class="duo">
+      <div class="txt">
+        <p><b>怎么 align 的</b>：先用 WTP 引出验证高低风险无差异曲线斜率（单交性质），再让两类人群在"混同合约 vs 低保费高免赔合约"间选择（RS 撇脂）。死亡螺旋完全按哈佛 PPO 的动态结构：保费每年按"上年参保者人均赔付 × 附加费率"更新，60 位居民逐年决定去留，共 8 年。</p>
+        <ul>
+          <li>高风险 WTP 36,579 元 vs 低风险 7,239 元（5 倍差距）</li>
+          <li>面对撇脂合约：低风险 100% 流失，高风险仅 5%</li>
+          <li>保费 200→635 元（×3.2，哈佛真实案例 ×5）；参保池高风险占比为人群 2.4 倍</li>
+        </ul>
+      </div>
+      <div>
+        <div class="figpair">
+          <figure><img src="assets/p02_fig21.png" alt="单交性质与撇脂" /><figcaption>图 4 · WTP 差距与被撇脂比例</figcaption></figure>
+          <figure><img src="assets/fig22_spiral.png" alt="死亡螺旋" /><figcaption>图 5 · 死亡螺旋：健康人退保→池子恶化→保费飙升</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P03 -->
+  <div class="card">
+    <span class="tag">P03 · DIP 点数法公地博弈</span><span class="verdict">✅ 3/3 校验通过</span>
+    <h3>军备竞赛、踏车曲线与信息公开均值收敛</h3>
+    <div class="duo">
+      <div class="txt">
+        <p><b>怎么 replicate 的</b>：把课程 PPT 的 2×2 收益矩阵直接编码为院长决策界面；8 家异质医院在区域总额（预算固定 8 万元）下玩 10 年点数游戏，点值按 v = B/Σ点数 严格清算；申康场景让 12 家 Q1–Q4 医院在看到同行均值后自主调价 3 轮。</p>
+        <ul>
+          <li>军备竞赛：32 次单期博弈 100% 选择购置（囚徒均衡）</li>
+          <li>踏车效应：总点数 8000→20000+（×2.5），点值 10→3.97 元，前三年贬 16%（台湾实证 15–25%）</li>
+          <li>信息公开：Q4 医院降 23.4%、Q1 医院反涨 2.8%，向行业均值收敛（Chen et al. 2023）</li>
+        </ul>
+      </div>
+      <div>
+        <div class="figpair">
+          <figure><img src="assets/fig32_treadmill.png" alt="踏车效应" /><figcaption>图 6 · 踏车效应：总点数膨胀、点值贬值</figcaption></figure>
+          <figure><img src="assets/fig33_shenkang.png" alt="申康收敛" /><figcaption>图 7 · 申康信息公开的均值收敛</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P04 -->
+  <div class="card">
+    <span class="tag">P04 · 分级诊疗与薪酬反腐</span><span class="verdict">✅ 3/3 校验通过</span>
+    <h3>Acton 时间价格、Becker 威慑与多任务挤出</h3>
+    <div class="duo">
+      <div class="txt">
+        <p><b>怎么 replicate 的</b>：36 位时间价值各异的患者在"社区（近/廉/质量不确定）vs 三甲（排队 0.5–6 小时）"间选择；25 位医生在（查处概率 × 罚金）网格上决定收不收回扣；同一批医生在三种薪酬机制下分配 10 单位精力。</p>
+        <ul>
+          <li>Acton 三推论全过：排队即隐性价格、高工资者最敏感、症状不明选质量上限</li>
+          <li>Nagin 检验：同期望罚金下，20% 概率组接受率（68%）&lt; 5% 概率组（76%）</li>
+          <li>多任务挤出：强计件下难测任务努力仅 2.4，固定年薪+同行评议下 6.2</li>
+        </ul>
+      </div>
+      <div>
+        <div class="figpair">
+          <figure><img src="assets/fig41_acton.png" alt="Acton" /><figcaption>图 8 · 排队时间越长，三甲选择率越低；高工资者最敏感</figcaption></figure>
+          <figure><img src="assets/fig42_becker.png" alt="Becker" /><figcaption>图 9 · Becker 威慑网格：确定性胜过严厉性</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P05 -->
+  <div class="card">
+    <span class="tag">P05 · 药品市场（课程论文核心）</span><span class="verdict warn">✅ 2/2 校验通过（5 项子检验过 4）</span>
+    <h3>纳什议价退路、沉没成本试金石与仿制药悖论</h3>
+    <div class="duo">
+      <div class="txt">
+        <p><b>怎么 replicate 的</b>：药企总经理与医保谈判代表进行最多三轮交替报价（可还价、可谈崩走退路），7 个情景系统改变企业退路 d_F、医保退路 d_P、沉没成本 FC 与买方集中度；专利后市场让 1 家原研 + N 家仿制（N=1/2/4/6）连续两期定价，24 位品牌忠诚度各异的患者选药。</p>
+        <ul>
+          <li>d_F↑→P↑（5.2→5.6 万）、d_P↑→P↓（5.2→4.5 万）✅</li>
+          <li>沉没成本翻倍 → 价格基本不变（"研发成本话术"无效）✅</li>
+          <li>SMA 格局：无竞品先入者 6.0 万 &gt; 有竞品后入者 4.2 万 ✅</li>
+          <li>仿制药悖论：原研逆势涨至 123（专利期=100）；仿制降幅 55%→68% 对齐 FDA 阶梯（ρ=0.80）</li>
+        </ul>
+      </div>
+      <div>
+        <div class="figpair">
+          <figure><img src="assets/fig51_nash.png" alt="纳什议价" /><figcaption>图 10 · 纳什议价情景扫描：退路价值决定价格格局</figcaption></figure>
+          <figure><img src="assets/fig52_generic.png" alt="仿制药悖论" /><figcaption>图 11 · 原研守价涨价；仿制降幅阶梯 vs FDA 实证</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 第二部分 ================= -->
+<section>
+  <div class="sec-head"><span class="num">PART 02</span><h2>What-if 反事实推演</h2><span class="en">Counterfactuals beyond Experiments</span></div>
+  <p class="intro">每个 What-if 都是现实中从未实施、或无法做随机对照的政策问题。仿真产出的不是点估计，而是<b>机制方向、方案排序与 HTE（谁受益、谁受损）</b>。</p>
+
+  <div class="card whatif">
+    <span class="tag">P01-W1 · 门诊共济</span>
+    <h3>调起付线、调封顶线，还是调报销比？</h3>
+    <div class="q"><b>政策问题</b>：等预算约束下，三种待遇调整谁最能防因病致贫、谁又最诱发道德风险？</div>
+    <div class="duo">
+      <div class="txt"><ul>
+        <li>门诊共济（个账划转）：退休慢病职工门诊自付约 4800 → 3343 元，最大受益亚群；年轻职工因个账缩水相对受损——<b>改革本质是代际再分配</b></li>
+        <li>提封顶线：对普通门诊无影响，只在巨额住院时精准托底——<b>财务保护效率最高</b></li>
+        <li>降起付线：门诊利用撬动最强——<b>道德风险敞口最大</b></li>
+      </ul></div>
+      <figure><img src="assets/fig_whatif1.png" alt="门诊共济" /><figcaption>图 12 · 等预算四方案：利用 vs 财务保护</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="card whatif">
+    <span class="tag">P02-W1 · 既往症临界线</span>
+    <h3>"可保可赔"全赔，反而害了既往症患者？</h3>
+    <div class="q"><b>政策问题</b>：2024 年 69% 惠民保对既往症无条件可保可赔，参保率却滑入平台期——待遇设计与死亡螺旋拐点在哪？</div>
+    <div class="kpi">
+      <div class="k"><b>601 元</b><span>κ=100% 第五年保费</span></div>
+      <div class="k"><b>124 元</b><span>κ=50% 第五年保费</span></div>
+      <div class="k"><b>28%</b><span>κ=50% 参保率（vs 20%）</span></div>
+    </div>
+    <p>反直觉结论：若全赔导致产品崩盘停售，既往症患者连打折的保障都将失去——<b>适度差异化赔付（κ≈50%）才是对既往症群体长期利益的最大保护</b>。</p>
+    <figure><img src="assets/fig22_spiral.png" alt="kappa 对比" style="max-width:520px" /><figcaption>图 13 · 不同既往症折算比例下的参保率与保费轨迹</figcaption></figure>
+  </div>
+
+  <div class="card whatif">
+    <span class="tag">P03-W1 · DIP 补丁排序</span>
+    <h3>四种机制，谁能打破"冲点数公地博弈"？</h3>
+    <div class="q"><b>政策问题</b>：区域总额点数法保住基金底线却制造"谁老实控量谁吃亏"的囚徒困境，补丁怎么选？</div>
+    <div class="duo">
+      <div class="txt"><ul>
+        <li><b>C 机构硬预算锚</b>：8 年通胀 27%（第 1 名）</li>
+        <li><b>D 医共体按人头打包</b>：35%（第 2 名）</li>
+        <li><b>B 稽核重罚</b>：84%（第 3 名）</li>
+        <li>基线 89%；<b>A 边际点值递减 98%</b>——因"抢跑冲基数"反而最差</li>
+      </ul>
+      <p>结论：切断"点数→收入"传导链的<b>结构性补丁</b>远优于修补型补丁。</p></div>
+      <figure><img src="assets/p03_fig_whatif1.png" alt="补丁排序" /><figcaption>图 14 · 四种补丁下的点数通胀轨迹</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="card whatif">
+    <span class="tag">P04-W2 · 固定薪酬占比</span>
+    <h3>固定薪酬越高越好吗？——倒 U 权衡</h3>
+    <div class="q"><b>政策问题</b>：强创收提成诱发过度医疗，纯固定大锅饭诱发推诿重症——最优固定占比在哪？</div>
+    <div class="duo">
+      <div class="txt"><ul>
+        <li>ω=20%（强提成）：过度医疗驱动最强</li>
+        <li>ω=95%（纯固定）：<b>推诿危重手术飙至 76%</b></li>
+        <li>总扭曲呈倒 U：ω≈60–75% 最稳健，支持"岗位年薪制分级定档、与创收脱钩但保留难度溢价"的三明式中间路线</li>
+      </ul></div>
+      <figure><img src="assets/fig_whatif2.png" alt="omega 扫描" /><figcaption>图 15 · 固定薪酬占比的倒 U 曲线</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="card whatif">
+    <span class="tag">P05-WA · 原研涨价 × 参考标准</span>
+    <h3>参考支付标准：把涨价成本隔离在谁身上？</h3>
+    <div class="q"><b>政策问题</b>：集采落选原研涨价 30% 退守院外，医保该不该设内部参考支付标准？谁最受伤害？</div>
+    <div class="kpi">
+      <div class="k"><b>36%→72%</b><span>引入参考标准后换仿制率</span></div>
+      <div class="k"><b>100%</b><span>无标准时窄治疗窗×低收入被困院外原研</span></div>
+      <div class="k"><b>39→12 元</b><span>该亚群月自付（有标准后）</span></div>
+    </div>
+    <p>参考支付标准是一把"温和而精准的手术刀"：涨价成本被隔离在坚持用原研的群体内部，中端客群加速向仿制药迁移；而<b>窄治疗窗×低收入×无商保</b>是最需要特别保护的亚群。</p>
+  </div>
+</section>
+
+<div class="note">
+<b>边界声明</b>：以上 What-if 结论属于<b>政策假说生成与机制排序预筛</b>——已通过分布内基准校准，但为快速验证档，且 LLM 存在道德美化、风险厌恶偏弱、提示词敏感等已知偏差（见
+<a href="OOD案例.html">OOD 可信域案例</a>）。真实政策净效应的最终裁决，仍须依靠真实医保结算数据与 Bunching / DID 等因果识别。
+</div>
+
+<footer>
+  韩士超 · 《卫生经济学研究》课程研究项目 · 2026 ·
+  <a href="https://github.com/ShichaoHan/health-econ-llm-sim">GitHub</a> ·
+  复现：<code>python -m projects.p01_moral_hazard.run</code>（P01–P05 任一模块）
+</footer>
+
+</div>
+</body>
+</html>
