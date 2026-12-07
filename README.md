@@ -12,6 +12,8 @@
 | `projects/p04_hierarchy_pay` 分级诊疗与薪酬反腐 | Acton 时间价格模型、Becker 威慑 + Nagin 确定性>严厉性、多任务挤出（2.4 vs 6.2） | 固定薪酬占比 ω 倒U扫描 |
 | `projects/p05_drug_market` 药品市场（课程论文主稿核心） | 纳什议价单调性 5 项检验过 4 项（d_F↑→P↑、d_P↑→P↓、FC 无关、SMA 双药排序）、仿制药悖论（原研 123 vs 100）+ FDA 降幅阶梯（ρ=0.80） | 原研涨价 × 参考支付标准 + HTE |
 
+智能体主体设计详见 [AGENTS.md](AGENTS.md)（主体 × 画像维度 × 决策 × 对应实验总表）。
+
 ## 快速开始
 
 ```bash
